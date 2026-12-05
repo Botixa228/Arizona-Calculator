@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arizona RP — Калькулятор зарплаты во фракции</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Подключение шрифта Inter и JetBrains Mono для цифр -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            arz: {
+              dark: '#09090b',
+              card: '#121216',
+              border: '#23232b',
+              orange: '#ff6b00',
+              gold: '#f59e0b',
+              emerald: '#10b981',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Плавные анимации и кастомные стили в стиле Arizona RP */
+    body {
+      background-color: #08080b;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(255, 107, 0, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 45%);
+      min-height: 100vh;
+    }
+
+    /* Убираем стандартные стрелки у input[type="number"] */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Анимация плавного раскрытия секции процентов */
+    .reveal-section {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: grid-template-rows 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.32s ease,
+                  transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-section.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-inner {
+      overflow: hidden;
+    }
+
+    /* Анимация появления отдельного поля процентов */
+    @keyframes slideInRow {
+      from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .percent-row-anim {
+      animation: slideInRow 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Табличные цифры для отсутствия дергания при вводе */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="text-zinc-100 antialiased selection:bg-orange-500/30 selection:text-orange-200">
+
+  <!-- Верхняя панель навигации / Шапка -->
+  <header class="border-b border-zinc-800/80 bg-zinc-950/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Логотип Arizona RP стиль -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 via-amber-500 to-red-600 flex items-center justify-center shadow-lg shadow-orange-500/25 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white">
+              ARIZONA <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-400">RP</span>
+            </h1>
+          </div>
+          <p class="text-xs text-zinc-400">Калькулятор зарплаты во фракции</p>
+        </div>
+      </div>
+
+      <!-- Кнопка сброса -->
+      <button
+        id="resetBtn"
+        type="button"
+        title="Сбросить все поля"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 transition-all active:scale-95"
+      >
+        <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Сбросить</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+
+    <!-- Блок 1: Ввод базовой зарплаты -->
+    <section class="rounded-2xl bg-zinc-900/75 border border-zinc-800/90 p-5 sm:p-7 shadow-xl backdrop-blur-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <label for="baseSalaryInput" class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center justify-center text-xs font-extrabold">1</span>
+          Введите зарплату
+        </label>
+        <span class="text-xs text-zinc-400">Базовая зарплата вашей должности за 1 PayDay</span>
+      </div>
+
+      <div class="relative group">
+        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+          <span class="text-emerald-400 font-mono font-extrabold text-xl sm:text-2xl">$</span>
+        </div>
+        <input
+          id="baseSalaryInput"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Например: 500 000"
+          class="w-full pl-11 pr-24 py-4 sm:py-5 rounded-xl bg-zinc-950/90 border-2 border-zinc-800 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/15 text-white font-mono text-xl sm:text-2xl font-bold placeholder:text-zinc-600 placeholder:font-sans placeholder:text-base sm:placeholder:text-lg outline-none transition-all tabular-nums"
+        />
+        <div class="absolute inset-y-0 right-3 flex items-center gap-1.5">
+          <button
+            id="clearSalaryBtn"
+            type="button"
+            class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+            title="Очистить зарплату"
+          >
+            Очистить
+          </button>
+        </div>
+      </div>
+
+      <!-- Быстрый выбор тестовых зарплат для удобства -->
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <span class="text-xs text-zinc-500">Быстрый ввод:</span>
+        <button type="button" data-quick-salary="350000" class="quick-salary-btn text-xs px-2.5 py-1 rounded-lg bg-zinc-800/70 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60 transition-colors font-mono">
+          $350 000
+        </button>
+        <button type="button" data-quick-salary="500000" class="quick-salary-btn text-xs px-2.5 py-1 rounded-lg bg-zinc-800/70 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60 transition-colors font-mono">
+          $500 000
+        </button>
+        <button type="button" data-quick-salary="750000" class="quick-salary-btn text-xs px-2.5 py-1 rounded-lg bg-zinc-800/70 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60 transition-colors font-mono">
+          $750 000
+        </button>
+        <button type="button" data-quick-salary="1000000" class="quick-salary-btn text-xs px-2.5 py-1 rounded-lg bg-zinc-800/70 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60 transition-colors font-mono">
+          $1 000 000
+        </button>
+      </div>
+    </section>
+
+    <!-- Блок 2: Динамически раскрывающийся блок процентов и множителя (открывается после ввода зарплаты) -->
+    <div id="dynamicCalculatorSection" class="reveal-section">
+      <div class="reveal-inner space-y-6">
+
+        <!-- Карточка процентов -->
+        <section class="rounded-2xl bg-zinc-900/75 border border-zinc-800/90 p-5 sm:p-7 shadow-xl backdrop-blur-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center justify-center text-xs font-extrabold">2</span>
+                Процентные бонусы к зарплате
+              </h2>
+              <p class="text-xs text-zinc-400 mt-0.5">
+                Добавляйте любое количество процентов (охранник, дом/отель, военный билет, грамота, ранг и т.д.)
+              </p>
+            </div>
+
+            <!-- Индикатор суммарного процента -->
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25 self-start sm:self-auto">
+              <span class="text-xs text-amber-300/90">Всего бонусов:</span>
+              <span id="totalPercentBadge" class="font-mono font-extrabold text-sm text-amber-400 tabular-nums">+0%</span>
+            </div>
+          </div>
+
+          <!-- Контейнер для неограниченного списка полей ввода процентов -->
+          <div id="percentList" class="space-y-3">
+            <!-- Строки процентов генерируются через JS -->
+          </div>
+
+          <!-- Кнопка добавления нового поля процентов + быстрые пресеты -->
+          <div class="mt-4 pt-4 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <button
+              id="addPercentBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-zinc-950 font-bold text-sm shadow-lg shadow-orange-500/20 transition-all active:scale-95 cursor-pointer"
+            >
+              <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Добавить еще проценты</span>
+            </button>
+
+            <!-- Быстрое добавление популярных процентов в 1 клик -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs text-zinc-500 mr-1">Пресеты:</span>
+              <button type="button" data-preset-percent="10" data-preset-label="Отель / Дом (+10%)" class="preset-percent-btn text-xs px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition-colors">
+                +10%
+              </button>
+              <button type="button" data-preset-percent="15" data-preset-label="Охранник (+15%)" class="preset-percent-btn text-xs px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition-colors">
+                +15%
+              </button>
+              <button type="button" data-preset-percent="20" data-preset-label="Бонус организации (+20%)" class="preset-percent-btn text-xs px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition-colors">
+                +20%
+              </button>
+              <button type="button" data-preset-percent="30" data-preset-label="Грамота ветерана (+30%)" class="preset-percent-btn text-xs px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition-colors">
+                +30%
+              </button>
+              <button type="button" data-preset-percent="50" data-preset-label="Военный билет / Льгота (+50%)" class="preset-percent-btn text-xs px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition-colors">
+                +50%
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Карточка множителя PayDay (x1 / x2 / x4) -->
+        <section class="rounded-2xl bg-zinc-900/75 border border-zinc-800/90 p-5 sm:p-7 shadow-xl backdrop-blur-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center justify-center text-xs font-extrabold">3</span>
+                Множитель PayDay на сервере
+              </h2>
+              <p class="text-xs text-zinc-400 mt-0.5">
+                x2 и x4 умножают итоговую зарплату с процентами ровно в 2 или 4 раза
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="multiplierGroup">
+            <!-- x1 -->
+            <button
+              type="button"
+              data-multiplier="1"
+              class="multiplier-btn active-mult group relative p-4 rounded-xl border-2 text-left transition-all cursor-pointer bg-zinc-950/90 border-orange-500 shadow-lg shadow-orange-500/10"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-mono font-black text-xl text-white">x1</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300">Стандарт</span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-1.5">Обычный PayDay (× 1)</p>
+            </button>
+
+            <!-- x2 -->
+            <button
+              type="button"
+              data-multiplier="2"
+              class="multiplier-btn group relative p-4 rounded-xl border-2 text-left transition-all cursor-pointer bg-zinc-950/60 border-zinc-800 hover:border-zinc-700"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-mono font-black text-xl text-amber-400">x2 PayDay</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25">× 2</span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-1.5">Умножение итога на 2</p>
+            </button>
+
+            <!-- x4 -->
+            <button
+              type="button"
+              data-multiplier="4"
+              class="multiplier-btn group relative p-4 rounded-xl border-2 text-left transition-all cursor-pointer bg-zinc-950/60 border-zinc-800 hover:border-zinc-700"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-mono font-black text-xl text-orange-400">x4 PayDay</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-400 border border-orange-500/25">× 4</span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-1.5">Акция x4 (умножение на 4)</p>
+            </button>
+          </div>
+        </section>
+
+        <!-- Блок 4: Итоговые результаты в реальном времени -->
+        <section class="rounded-2xl bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-950 border border-emerald-500/30 p-5 sm:p-7 shadow-2xl relative overflow-hidden">
+          <!-- Декоративное свечение -->
+          <div class="absolute -top-24 -right-24 w-56 h-56 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Итоговый расчет зарплаты
+            </h2>
+            <span class="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+              Начисление 2 раза в час (:30 и :00)
+            </span>
+          </div>
+
+          <!-- Главные карточки: За 1 PayDay и За 1 час (2 PayDay) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+            <!-- За 1 PayDay -->
+            <div class="p-5 rounded-2xl bg-zinc-950/90 border border-zinc-800 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">За 1 PayDay</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300">в :30 или в :00</span>
+                </div>
+                <div id="resultOnePayday" class="mt-3 font-mono font-black text-2xl sm:text-3xl lg:text-4xl text-emerald-400 tabular-nums break-all">
+                  $0
+                </div>
+              </div>
+              <p class="text-xs text-zinc-500 mt-3">
+                Приходит на банковский счет каждые 30 минут
+              </p>
+            </div>
+
+            <!-- За 1 час (2 PayDay) -->
+            <div class="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-zinc-950/90 border border-emerald-500/40 flex flex-col justify-between shadow-lg shadow-emerald-950/30">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">За 1 час игры</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">2 PayDay (:30 + :00)</span>
+                </div>
+                <div id="resultOneHour" class="mt-3 font-mono font-black text-2xl sm:text-3xl lg:text-4xl text-white tabular-nums break-all">
+                  $0
+                </div>
+              </div>
+              <p class="text-xs text-emerald-300/70 mt-3">
+                Полный часовой доход во фракции (×2 от одного PayDay)
+              </p>
+            </div>
+          </div>
+
+          <!-- Дополнительная статистика фарма (10 часов и 24 часа) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+            <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+              <div class="text-[11px] text-zinc-400">Базовая ЗП</div>
+              <div id="statBaseSalary" class="font-mono font-bold text-sm sm:text-base text-zinc-200 mt-1 tabular-nums">$0</div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+              <div class="text-[11px] text-zinc-400">Надбавка от % (<span id="statPercentLabel">+0%</span>)</div>
+              <div id="statPercentBonus" class="font-mono font-bold text-sm sm:text-base text-amber-400 mt-1 tabular-nums">+$0</div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+              <div class="text-[11px] text-zinc-400">За 10 часов (20 PD)</div>
+              <div id="statTenHours" class="font-mono font-bold text-sm sm:text-base text-zinc-200 mt-1 tabular-nums">$0</div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80">
+              <div class="text-[11px] text-zinc-400">За 24 часа (48 PD)</div>
+              <div id="statDayHours" class="font-mono font-bold text-sm sm:text-base text-emerald-400 mt-1 tabular-nums">$0</div>
+            </div>
+          </div>
+
+          <!-- Формула расчета для прозрачности -->
+          <div class="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-400">
+            <span class="font-semibold text-zinc-300">Формула расчёта:</span>
+            <span id="formulaDisplay" class="font-mono text-zinc-400 break-all">
+              $0 × (1 + 0%) × 1 = $0 за 1 PayDay
+            </span>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Подсказка в начальном состоянии (пока зарплата не введена) -->
+    <div id="emptyStateHint" class="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-6 text-center">
+      <p class="text-sm text-zinc-400">
+        Введите вашу базовую зарплату выше — автоматически откроется панель добавления процентов и расчёт PayDay.
+      </p>
+    </div>
+
+  </main>
+
+  <script>
+    /**
+     * Логика калькулятора зарплаты Arizona RP
+     * - Базовая зарплата вводится в поле #baseSalaryInput
+     * - Как только зарплата > 0, плавно открывается блок процентов, множителя и итогов
+     * - Можно добавлять неограниченное количество процентных надбавок
+     * - x2 и x4 умножают сумму с процентами на 2 и на 4 соответственно
+     * - В час начисляется 2 PayDay (в :30 и в :00)
+     */
+
+    // Состояние приложения
+    const state = {
+      baseSalary: 0,
+      multiplier: 1,
+      // Массив объектов процентных бонусов: { id: number, value: string, note: string }
+      percents: [
+        { id: 1, value: '', note: '' }
+      ],
+      nextId: 2
+    };
+
+    // Элементы DOM
+    const baseSalaryInput = document.getElementById('baseSalaryInput');
+    const clearSalaryBtn = document.getElementById('clearSalaryBtn');
+    const dynamicCalculatorSection = document.getElementById('dynamicCalculatorSection');
+    const emptyStateHint = document.getElementById('emptyStateHint');
+    const percentList = document.getElementById('percentList');
+    const addPercentBtn = document.getElementById('addPercentBtn');
+    const totalPercentBadge = document.getElementById('totalPercentBadge');
+    const multiplierBtns = document.querySelectorAll('.multiplier-btn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // Элементы вывода результатов
+    const resultOnePayday = document.getElementById('resultOnePayday');
+    const resultOneHour = document.getElementById('resultOneHour');
+    const statBaseSalary = document.getElementById('statBaseSalary');
+    const statPercentLabel = document.getElementById('statPercentLabel');
+    const statPercentBonus = document.getElementById('statPercentBonus');
+    const statTenHours = document.getElementById('statTenHours');
+    const statDayHours = document.getElementById('statDayHours');
+    const formulaDisplay = document.getElementById('formulaDisplay');
+
+    /**
+     * Форматирование числа с разделителями тысяч (пробелами) и знаком $
+     */
+    function formatMoney(amount) {
+      const rounded = Math.round(amount);
+      return '$' + rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    /**
+     * Форматирование числа с разделителями тысяч без знака $
+     */
+    function formatNumberSpaces(numStr) {
+      if (!numStr) return '';
+      return numStr.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    /**
+     * Очистка строки от всего, кроме цифр
+     */
+    function parseDigitsOnly(str) {
+      return str.replace(/\D/g, '');
+    }
+
+    /**
+     * Создание HTML-разметки для одного поля ввода процентов
+     */
+    function createPercentRowElement(item, index) {
+      const row = document.createElement('div');
+      row.className = 'percent-row-anim flex items-center gap-2.5';
+      row.dataset.id = item.id;
+
+      row.innerHTML = `
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+            <span class="text-xs font-bold text-zinc-500">#${index + 1}</span>
+          </div>
+          <input
+            type="number"
+            step="any"
+            min="0"
+            inputmode="decimal"
+            placeholder="Введите проценты (например: 15)"
+            value="${item.value}"
+            data-percent-input="${item.id}"
+            class="w-full pl-11 pr-10 py-3 rounded-xl bg-zinc-950/90 border border-zinc-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 text-white font-mono text-base font-bold placeholder:text-zinc-600 placeholder:font-sans placeholder:text-sm outline-none transition-all tabular-nums"
+          />
+          <div class="absolute inset-y-0 right-3.5 flex items-center pointer-events-none">
+            <span class="text-amber-400 font-mono font-extrabold text-base">%</span>
+          </div>
+        </div>
+
+        <input
+          type="text"
+          placeholder="Источник (необязательно)"
+          value="${item.note || ''}"
+          data-note-input="${item.id}"
+          class="hidden sm:block w-52 px-3.5 py-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 focus:border-zinc-700 text-xs text-zinc-300 placeholder:text-zinc-600 outline-none transition-all"
+        />
+
+        <button
+          type="button"
+          data-remove-id="${item.id}"
+          title="Удалить это поле"
+          class="p-3 rounded-xl bg-zinc-950/80 hover:bg-red-500/15 text-zinc-500 hover:text-red-400 border border-zinc-800 hover:border-red-500/30 transition-all shrink-0 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      `;
+
+      return row;
+    }
+
+    /**
+     * Полная перерисовка списка полей процентов
+     */
+    function renderPercentList(focusLast = false) {
+      percentList.innerHTML = '';
+      state.percents.forEach((item, index) => {
+        const rowEl = createPercentRowElement(item, index);
+        percentList.appendChild(rowEl);
+      });
+
+      if (focusLast) {
+        const inputs = percentList.querySelectorAll('input[type="number"]');
+        if (inputs.length > 0) {
+          inputs[inputs.length - 1].focus();
+        }
+      }
+    }
+
+    /**
+     * Обновление нумерации #1, #2, #3... без потери фокуса при удалении
+     */
+    function updateRowIndices() {
+      const rows = percentList.querySelectorAll('[data-id]');
+      rows.forEach((row, idx) => {
+        const badge = row.querySelector('span');
+        if (badge) badge.textContent = `#${idx + 1}`;
+      });
+    }
+
+    /**
+     * Главная функция пересчета зарплаты и обновления интерфейса
+     */
+    function calculateAndRender() {
+      const base = state.baseSalary;
+
+      // Показываем или скрываем блок процентов и расчетов в зависимости от того, введена ли зарплата
+      if (base > 0) {
+        dynamicCalculatorSection.classList.add('open');
+        emptyStateHint.classList.add('hidden');
+        clearSalaryBtn.classList.remove('hidden');
+      } else {
+        dynamicCalculatorSection.classList.remove('open');
+        emptyStateHint.classList.remove('hidden');
+        clearSalaryBtn.classList.add('hidden');
+      }
+
+      // Суммируем все введенные проценты
+      let totalPercent = 0;
+      state.percents.forEach((p) => {
+        const val = parseFloat(String(p.value).replace(',', '.'));
+        if (!isNaN(val) && val > 0) {
+          totalPercent += val;
+        }
+      });
+
+      // Округляем суммарный процент до 2 знаков после запятой при наличии дробной части
+      const cleanTotalPercent = Math.round(totalPercent * 100) / 100;
+
+      // Расчет надбавки от процентов (при x1)
+      const bonusFromPercent = base * (cleanTotalPercent / 100);
+
+      // Зарплата с учетом процентов (до множителя PayDay)
+      const salaryWithPercent = base + bonusFromPercent;
+
+      // Итог за 1 PayDay с учетом множителя (x1, x2 или x4 — строго умножение!)
+      const onePaydayTotal = salaryWithPercent * state.multiplier;
+
+      // Итог за 1 час (в Arizona RP PayDay приходит 2 раза в час: в :30 и в :00)
+      const oneHourTotal = onePaydayTotal * 2;
+
+      // Дополнительные периоды
+      const tenHoursTotal = oneHourTotal * 10;
+      const dayHoursTotal = oneHourTotal * 24;
+
+      // Обновляем DOM
+      totalPercentBadge.textContent = `+${cleanTotalPercent}%`;
+      resultOnePayday.textContent = formatMoney(onePaydayTotal);
+      resultOneHour.textContent = formatMoney(oneHourTotal);
+
+      statBaseSalary.textContent = formatMoney(base);
+      statPercentLabel.textContent = `+${cleanTotalPercent}%`;
+      statPercentBonus.textContent = `+${formatMoney(bonusFromPercent * state.multiplier)}`;
+      statTenHours.textContent = formatMoney(tenHoursTotal);
+      statDayHours.textContent = formatMoney(dayHoursTotal);
+
+      // Обновляем строку формулы
+      formulaDisplay.textContent = `${formatMoney(base)} × (1 + ${cleanTotalPercent}%) × ${state.multiplier} = ${formatMoney(onePaydayTotal)} за 1 PayDay`;
+    }
+
+    /**
+     * Добавление нового поля процентов
+     */
+    function addPercentField(presetValue = '', presetNote = '', shouldFocus = true) {
+      const newItem = {
+        id: state.nextId++,
+        value: presetValue,
+        note: presetNote
+      };
+      state.percents.push(newItem);
+
+      const rowEl = createPercentRowElement(newItem, state.percents.length - 1);
+      percentList.appendChild(rowEl);
+
+      if (shouldFocus) {
+        const numInput = rowEl.querySelector('input[type="number"]');
+        if (numInput) numInput.focus();
+      }
+
+      calculateAndRender();
+    }
+
+    // Обработка ввода базовой зарплаты
+    baseSalaryInput.addEventListener('input', (e) => {
+      const rawDigits = parseDigitsOnly(e.target.value);
+      // Ограничим разумным максимумом, чтобы избежать переполнения
+      const limitedDigits = rawDigits.slice(0, 12);
+      state.baseSalary = limitedDigits ? parseInt(limitedDigits, 10) : 0;
+      e.target.value = formatNumberSpaces(limitedDigits);
+      calculateAndRender();
+    });
+
+    // Кнопка очистки зарплаты
+    clearSalaryBtn.addEventListener('click', () => {
+      state.baseSalary = 0;
+      baseSalaryInput.value = '';
+      baseSalaryInput.focus();
+      calculateAndRender();
+    });
+
+    // Кнопки быстрого ввода зарплаты
+    document.querySelectorAll('.quick-salary-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.quickSalary;
+        state.baseSalary = parseInt(val, 10);
+        baseSalaryInput.value = formatNumberSpaces(val);
+        calculateAndRender();
+      });
+    });
+
+    // Делегирование событий внутри списка процентов (ввод значений и удаление полей)
+    percentList.addEventListener('input', (e) => {
+      const percentId = e.target.dataset.percentInput;
+      const noteId = e.target.dataset.noteInput;
+
+      if (percentId) {
+        const id = parseInt(percentId, 10);
+        const targetItem = state.percents.find((item) => item.id === id);
+        if (targetItem) {
+          targetItem.value = e.target.value;
+          calculateAndRender();
+        }
+      }
+
+      if (noteId) {
+        const id = parseInt(noteId, 10);
+        const targetItem = state.percents.find((item) => item.id === id);
+        if (targetItem) {
+          targetItem.note = e.target.value;
+        }
+      }
+    });
+
+    // Удаление поля процентов по клику на крестик
+    percentList.addEventListener('click', (e) => {
+      const removeBtn = e.target.closest('[data-remove-id]');
+      if (!removeBtn) return;
+
+      const id = parseInt(removeBtn.dataset.removeId, 10);
+
+      // Если это единственное поле, просто очищаем его значение
+      if (state.percents.length === 1) {
+        state.percents[0].value = '';
+        state.percents[0].note = '';
+        renderPercentList(true);
+        calculateAndRender();
+        return;
+      }
+
+      state.percents = state.percents.filter((item) => item.id !== id);
+      const rowEl = percentList.querySelector(`[data-id="${id}"]`);
+      if (rowEl) {
+        rowEl.remove();
+        updateRowIndices();
+      }
+      calculateAndRender();
+    });
+
+    // Кнопка "+ Добавить еще проценты"
+    addPercentBtn.addEventListener('click', () => {
+      addPercentField('', '', true);
+    });
+
+    // Кнопки быстрых пресетов процентов (+10%, +15%, +20%, +30%, +50%)
+    document.querySelectorAll('.preset-percent-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const presetVal = btn.dataset.presetPercent;
+        const presetLabel = btn.dataset.presetLabel;
+
+        // Если первое/последнее поле пустое — заполняем его, иначе создаем новое
+        const emptyItem = state.percents.find((item) => item.value === '' || item.value === null);
+        if (emptyItem) {
+          emptyItem.value = presetVal;
+          emptyItem.note = presetLabel;
+          renderPercentList(false);
+          calculateAndRender();
+        } else {
+          addPercentField(presetVal, presetLabel, false);
+        }
+      });
+    });
+
+    // Переключатель множителя PayDay (x1 / x2 / x4)
+    multiplierBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mult = parseInt(btn.dataset.multiplier, 10);
+        state.multiplier = mult;
+
+        // Обновляем визуальный стиль кнопок
+        multiplierBtns.forEach((b) => {
+          const isSelected = parseInt(b.dataset.multiplier, 10) === mult;
+          if (isSelected) {
+            b.classList.remove('bg-zinc-950/60', 'border-zinc-800', 'hover:border-zinc-700');
+            b.classList.add('bg-zinc-950/90', 'border-orange-500', 'shadow-lg', 'shadow-orange-500/10');
+          } else {
+            b.classList.remove('bg-zinc-950/90', 'border-orange-500', 'shadow-lg', 'shadow-orange-500/10');
+            b.classList.add('bg-zinc-950/60', 'border-zinc-800', 'hover:border-zinc-700');
+          }
+        });
+
+        calculateAndRender();
+      });
+    });
+
+    // Кнопка полного сброса
+    resetBtn.addEventListener('click', () => {
+      state.baseSalary = 0;
+      state.multiplier = 1;
+      state.percents = [{ id: 1, value: '', note: '' }];
+      state.nextId = 2;
+
+      baseSalaryInput.value = '';
+
+      // Сбрасываем активную кнопку множителя на x1
+      multiplierBtns.forEach((b) => {
+        const isOne = parseInt(b.dataset.multiplier, 10) === 1;
+        if (isOne) {
+          b.classList.remove('bg-zinc-950/60', 'border-zinc-800', 'hover:border-zinc-700');
+          b.classList.add('bg-zinc-950/90', 'border-orange-500', 'shadow-lg', 'shadow-orange-500/10');
+        } else {
+          b.classList.remove('bg-zinc-950/90', 'border-orange-500', 'shadow-lg', 'shadow-orange-500/10');
+          b.classList.add('bg-zinc-950/60', 'border-zinc-800', 'hover:border-zinc-700');
+        }
+      });
+
+      renderPercentList(false);
+      calculateAndRender();
+      baseSalaryInput.focus();
+    });
+
+    // Инициализация при загрузке
+    renderPercentList(false);
+    calculateAndRender();
+  </script>
+</body>
+</html>
